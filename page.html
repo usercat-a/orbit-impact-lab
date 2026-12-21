@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1,user-scalable=no"
+  /><title>引力场 · 天体撞击模拟器 · Rust</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #050810;
+      color: #eef3ff;
+      font:
+        14px "PingFang SC",
+        sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    header,
+    aside,
+    footer,
+    .right,
+    #hint,
+    #report {
+      position: fixed;
+    }
+    header {
+      left: 24px;
+      right: 24px;
+      top: 19px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+    }
+    header button {
+      pointer-events: auto;
+    }
+    b {
+      font-size: 20px;
+      letter-spacing: 2px;
+    }
+    small,
+    .muted {
+      color: #99a8bc;
+      font-size: 12px;
+    }
+    header small {
+      border-left: 1px solid #ffffff30;
+      padding-left: 14px;
+      letter-spacing: 2px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #ffffff20;
+      background: #151c29;
+      border-radius: 9px;
+      padding: 9px 13px;
+      cursor: pointer;
+    }
+    button:hover,
+    select:hover {
+      background: #263245;
+    }
+    button:active {
+      transform: scale(0.96);
+    }
+    .gold,
+    .on {
+      color: #ffcb75 !important;
+      background: #392d20 !important;
+      border-color: #efae51 !important;
+    }
+    .glass {
+      background: #0c111cf2;
+      border: 1px solid #ffffff20;
+      border-radius: 17px;
+      box-shadow: 0 10px 40px #0004;
+      backdrop-filter: blur(14px);
+    }
+    aside {
+      left: 23px;
+      top: 88px;
+      width: 234px;
+      padding: 16px;
+      max-height: calc(100dvh - 112px);
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+    h3 {
+      font-size: 15px;
+      margin: 0 0 14px;
+    }
+    .tabs,
+    footer,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tabs {
+      background: #050911;
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .tabs button {
+      flex: 1;
+      background: none;
+      border: none;
+      font-size: 13px;
+      color: #99a8bc;
+      padding: 7px 0;
+    }
+    .tabs .active {
+      background: #293344;
+      color: white;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin: 12px 0;
+    }
+    #grid button {
+      padding: 7px 0 9px;
+      font-size: 12px;
+      background: #151c2980;
+    }
+    img {
+      display: block;
+      width: 52px;
+      height: 44px;
+      object-fit: contain;
+      margin: auto;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      color: #afbed3;
+      font-size: 12px;
+    }
+    input[type="number"] {
+      width: 98px;
+      padding: 6px;
+      cursor: text;
+      font: 12px monospace;
+    }
+    input[type="color"] {
+      padding: 2px;
+      height: 26px;
+      width: 96px;
+    }
+    input[type="checkbox"] {
+      accent-color: #ffc36a;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #ffffff18;
+      margin: 15px 0;
+    }
+    footer {
+      bottom: 24px;
+      left: calc(50% + 104px);
+      transform: translateX(-50%);
+      padding: 9px;
+      white-space: nowrap;
+    }
+    footer button,
+    .right button {
+      border: none;
+      background: none;
+    }
+    #play {
+      background: #ffc16a;
+      color: #18130d;
+      font-weight: bold;
+      width: 42px;
+      height: 40px;
+      border-radius: 12px;
+    }
+    #time {
+      min-width: 106px;
+      font: 15px monospace;
+      padding: 0 10px;
+    }
+    .right {
+      right: 24px;
+      bottom: 24px;
+      display: grid;
+      padding: 4px;
+    }
+    .right button {
+      font-size: 20px;
+    }
+    #hint,
+    #report {
+      left: calc(50% + 104px);
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-size: 13px;
+      color: #c4d1e4;
+      text-shadow: 0 1px 4px black;
+      pointer-events: none;
+    }
+    #hint {
+      bottom: 103px;
+    }
+    #report {
+      top: 82px;
+      padding: 10px 16px;
+      color: #ffd495;
+      white-space: normal;
+      text-align: center;
+    }
+    #report:empty {
+      display: none;
+    }
+    #stats {
+      margin-left: auto;
+      font: 13px monospace;
+      color: #b9c8dd;
+    }
+    #open {
+      display: none;
+    }
+    details {
+      font-size: 12px;
+      color: #b9c8dd;
+    }
+    summary {
+      cursor: pointer;
+    }
+    #settings {
+      line-height: 1.8;
+    }
+    aside.closed {
+      display: none;
+    }
+    @media (max-width: 850px) {
+      #open {
+        display: block;
+      }
+      header {
+        left: 10px;
+        right: 10px;
+        gap: 6px;
+        top: 10px;
+      }
+      header small,
+      #stats {
+        display: none;
+      }
+      b {
+        font-size: 16px;
+        margin-right: auto;
+      }
+      header button {
+        padding: 8px;
+      }
+      aside {
+        left: 10px;
+        top: 62px;
+        max-height: calc(100dvh - 150px);
+      }
+      footer,
+      #hint,
+      #report {
+        left: 50%;
+      }
+      footer {
+        bottom: 10px;
+        gap: 1px;
+        padding: 5px;
+      }
+      footer button,
+      select {
+        padding: 8px;
+      }
+      #time {
+        min-width: 83px;
+        font-size: 12px;
+        padding: 4px;
+      }
+      .right {
+        right: 10px;
+        bottom: 115px;
+      }
+      #hint {
+        bottom: 82px;
+        font-size: 11px;
+      }
+      #report {
+        width: 85%;
+      }
+    }
+    @media (max-width: 480px) {
+      footer button,
+      select {
+        padding: 7px 5px;
+        font-size: 12px;
+      }
+      #play {
+        width: 32px;
+        height: 34px;
+      }
+      #time {
+        min-width: 65px;
+        font-size: 11px;
+      }
+      footer {
+        max-width: 99vw;
+      }
+      #hint {
+        bottom: 73px;
+      }
+    }
+    #hint select {
+      pointer-events: auto;
+      color: #ffcb75;
+      border-color: #efae5188;
+      padding: 6px 8px;
+      margin: 0 8px;
+    }
+    @media (max-width: 430px) {
+      header {
+        gap: 4px;
+      }
+      header button {
+        font-size: 12px;
+        padding: 7px 5px;
+      }
+      header svg {
+        width: 26px;
+      }
+      b {
+        letter-spacing: 0;
+      }
+    }
+    #category {
+      width: 100%;
+      margin-top: 10px;
+      padding: 7px 9px;
+      color: #ffcf87;
+    }
+    #grid {
+      max-height: min(356px, 39vh);
+      overflow: auto;
+      scrollbar-width: thin;
+      grid-auto-rows: 80px;
+    }
+    #grid button {
+      min-height: 78px;
+    }
+    #velocity {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    #velocity input {
+      width: 94px;
+      font-size: 14px;
+      color: #ffcf87;
+      border-color: #efae5188;
+      padding: 6px 8px;
+    }
+    #speedHelp {
+      display: block;
+      text-align: center;
+      margin-bottom: 6px;
+      color: #c6d3e7;
+    }
+    #panel {
+      z-index: 2;
+    }
+    @media (max-width: 480px) {
+      #velocity input {
+        width: 80px;
+        font-size: 16px;
+      }
+      #hint select {
+        max-width: 90px;
+      }
+      #speedHelp {
+        font-size: 11px;
+      }
+      .right {
+        bottom: 144px;
+      }
+    }
+    #grid button {
+      font-size: 11px;
+      padding-inline: 0;
+    }
+    #hint select {
+      max-width: 135px;
+    }
+    @media (max-width: 480px) {
+      #hint select {
+        max-width: 94px;
+      }
+    }
+  </style>
+  <canvas id="sky"></canvas>
+  <header>
+    <svg
+      width="38"
+      height="38"
+      viewBox="0 0 40 40"
+      fill="none"
+      stroke="#ffc16a"
+      stroke-width="2"
+    >
+      <circle cx="20" cy="20" r="12" />
+      <ellipse cx="20" cy="20" rx="21" ry="6" transform="rotate(-35 20 20)" />
+      <circle cx="35" cy="9" r="3" fill="#ffc16a" /></svg
+    ><b>引力场</b><small>天体撞击模拟器 · Rust + Wasm</small
+    ><span id="stats"></span><button id="open">物体库</button
+    ><button id="sound">音效开</button><button id="reset">↺ 重置</button
+    ><button id="clear">清空</button>
+  </header>
+  <aside class="glass" id="panel">
+    <h3>物体库</h3>
+    <div class="tabs">
+      <button id="natural">天体</button><button id="made">人造物体</button>
+    </div>
+    <select id="category" aria-label="天体分类"></select>
+    <div id="grid"></div>
+    <div class="row">
+      <strong id="nameText"></strong><small>可自定义</small>
+    </div>
+    <div
+      id="lore"
+      style="font-size: 12px; color: #94d8f5; line-height: 1.6"
+    ></div>
+    <label id="massLabel"></label><label id="radLabel"></label
+    ><label>外观颜色<input type="color" id="color" /></label>
+    <hr />
+    <details id="settings">
+      <summary>模拟设置与操作说明</summary>
+      <label
+        >引力倍数<input
+          type="number"
+          id="grav"
+          min="0"
+          max="100"
+          step=".1"
+          value="1"
+      /></label>
+      <label
+        >潮汐形变倍率<input
+          type="number"
+          id="tidal"
+          min="0"
+          max="5"
+          step=".1"
+          value="1"
+      /></label>
+      <p style="margin: 9px 0 4px">空场景潮汐演示</p>
+      <div class="tabs">
+        <button id="gasDemo">双木星</button
+        ><button id="starDemo">双恒星</button>
+      </div>
+      <label
+        >碎星引力倍数<input
+          type="number"
+          id="boost"
+          min="1"
+          max="10"
+          step=".5"
+          value="2"
+      /></label>
+      <label
+        >飞碟与母舰自动开火<input
+          type="checkbox"
+          id="autoFire"
+          checked /></label
+      ><label>运动轨迹<input type="checkbox" checked id="tracks" /></label
+      ><label>物体名称<input type="checkbox" checked id="names" /></label>
+      <p>
+        放置模式下点击或拖到目标位置，物体初速度为零。发射模式下从起点沿发射方向拖动，初速留空时拖得越远速度越大。输入初速（km/s）后，拖动只决定方向，物体倍率不再生效。攻击飞碟和齐射母舰自动瞄准最近的天然或虚构天体。微型弹体受引力影响，最多同时存在
+        48 枚，超时消失。右键拖动或双指移动画面，滚轮或双指缩放。空格暂停。
+      </p>
+      虚线按其他物体位置固定估算，实线为历史轨迹。二维牛顿引力。潮汐形变按各方向的引力差估算，恒星和气态巨行星的形变更明显。长轴伸长比例显示在名称旁。倍率设为
+      0
+      时潮汐形变逐渐消退。接触时按动量守恒合并，体积相加。按质心系撞击动能估算碎星数量，常规单次最多
+      96 颗，同时最多 160
+      颗。碎星与其他物体间的相互引力默认加倍。二次撞击以合并为主，仍会溅出微粒。自动调速时各物体采用不同的发射速度倍率，撞击速度由相对运动计算。小物体图标放大显示。土星环仅作装饰。系外行星参数取近似值，外观为示意。小行星、彗核、褐矮星、太阳以外的恒星和致密天体使用示例参数。普通黑洞按牛顿引力计算，接触时吸收物体，半径随质量同比增长。吸积盘仅供展示。
+    </details>
+  </aside>
+  <div id="report" class="glass"></div>
+  <div id="hint"></div>
+  <footer class="glass">
+    <button id="play" title="暂停或继续">Ⅱ</button><span id="time"></span
+    ><select id="rate" aria-label="时间倍率">
+      <option>1×</option>
+      <option>60×</option>
+      <option selected>300×</option>
+      <option>1000×</option>
+      <option>5000×</option>
+      <option>20000×</option></select
+    ><button id="place" class="on">放置</button><button id="launch">发射</button
+    ><button id="move">平移</button><button id="remove">删除</button>
+  </footer>
+  <div class="right glass">
+    <button id="plus">+</button><button id="home" title="显示全部">◎</button
+    ><button id="minus">−</button>
+  </div>
+  <script>
+    __SCRIPT__;
+  </script>
+</html>

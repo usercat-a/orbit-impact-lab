@@ -1,15 +1,14 @@
-
 # orbit-impact-lab
 
-**引力场 · 天体撞击模拟器**
+**引力场 · 天体撞击模拟器 / Orbit Impact Lab**
 
-[直接打开模拟器](https://orbit-lab-52.a1016756845.chatgpt.site) · [下载源码和离线版](https://orbit-lab-52.a1016756845.chatgpt.site/Orbit-Impact-Lab.zip) · [MIT 许可证](LICENSE)
+[中文](#关于我) · [English](#english) · [Issues](https://github.com/usercat-a/orbit-impact-lab/issues) · [Pull requests](https://github.com/usercat-a/orbit-impact-lab/pulls)
+
+[直接打开模拟器](https://orbit-lab-52.a1016756845.chatgpt.site) · [下载源码和离线版](https://github.com/usercat-a/orbit-impact-lab/archive/refs/heads/main.zip) · [MIT 许可证](LICENSE)
 
 用鼠标或触摸屏搭建一个星系。给一颗月球设定初速，观察它掠过、坠入或撞碎另一颗星球。程序在浏览器本地运行，Rust 负责物理计算，TypeScript 负责交互、Canvas 绘制和 Web Audio 音效。
 
-
-<img width="3360" height="1796" alt="screencapture-orbit-lab-52-a1016756845-chatgpt-site-2026-12-21-22_04_20" src="https://github.com/user-attachments/assets/76893b6d-1c60-4085-afeb-04ec8bd09015" />
-
+![两颗木星在相互引力作用下发生潮汐形变](preview.png)
 
 ## 关于我
 
@@ -65,35 +64,35 @@
 
 ## 离线运行与开发
 
-下载项目并解压，在现代浏览器中打开 [dist/index.html](dist/index.html)。这个单文件已包含 WebAssembly、界面和程序生成的素材，无需本地服务器。
+下载项目并解压，在现代浏览器中打开 [index.html](index.html)。这个单文件已包含 WebAssembly、界面和程序生成的素材，无需本地服务器。
 
 重新构建需要稳定版 Rust、Cargo、rustup 和 Node.js 24。请在项目根目录执行以下命令。
 
 ```sh
 rustup target add wasm32-unknown-unknown
 node build.mjs
-node --test tests/physics.mjs
+node --test physics.mjs
 ```
 
-构建脚本调用 Cargo，再用 Node.js 去除可擦除的 TypeScript 类型，生成 `dist/index.html`。构建与运行都不需要第三方运行库。可用以下命令单独检查类型和 Rust 代码。
+构建脚本调用 Cargo，再用 Node.js 去除可擦除的 TypeScript 类型，生成 `index.html`。构建与运行都不需要第三方运行库。可用以下命令单独检查类型和 Rust 代码。
 
 ```sh
 npx --yes --package typescript@5.9.3 tsc --noEmit
 cargo check --locked --target wasm32-unknown-unknown
 ```
 
-测试直接加载成品中内嵌的 Wasm，覆盖匀速运动、碰撞守恒、连续断裂、潮汐恢复、黑洞吞噬和自动发射。部署时可将 `dist/` 作为静态站点根目录。
+测试直接加载成品中内嵌的 Wasm，覆盖匀速运动、碰撞守恒、连续断裂、潮汐恢复、黑洞吞噬和自动发射。部署时可将 `index.html` 放到静态站点根目录。
 
 ## 代码结构
 
 | 文件 | 职责 |
 | --- | --- |
-| `src/lib.rs`、`src/bridge.rs` | 世界状态、单位换算和 Wasm 接口 |
-| `src/dynamics.rs` | 多体引力、时间步长、潮汐与轨迹预览 |
-| `src/collision.rs`、`src/fracture.rs` | 碰撞、碎星、极坐标轮廓和断裂 |
-| `src/devices.rs` | 特殊人造天体的模拟行为 |
-| `web/engine.ts` | 读取 Wasm 状态和事件，连接渲染器 |
-| `web/app.ts`、`web/page.html` | 物体库、绘制、交互、音效和布局 |
+| `lib.rs`、`bridge.rs` | 世界状态、单位换算和 Wasm 接口 |
+| `dynamics.rs` | 多体引力、时间步长、潮汐与轨迹预览 |
+| `collision.rs`、`fracture.rs` | 碰撞、碎星、极坐标轮廓和断裂 |
+| `devices.rs` | 特殊人造天体的模拟行为 |
+| `engine.ts` | 读取 Wasm 状态和事件，连接渲染器 |
+| `app.ts`、`page.html` | 物体库、绘制、交互、音效和布局 |
 
 ## 模型与限制
 
@@ -105,3 +104,67 @@ cargo check --locked --target wasm32-unknown-unknown
 主要参数参考 [JPL 行星资料](https://ssd.jpl.nasa.gov/planets/phys_par.html)、[JPL 卫星资料](https://ssd.jpl.nasa.gov/sats/phys_par/) 和 [NASA 系外行星目录](https://science.nasa.gov/exoplanet-catalog/)。部分参数为取整值或示例值，外观为程序生成。
 
 欢迎提交可复现的场景、问题报告和改进。修改物理逻辑后，请重新构建并运行测试，同时更新单文件版本。
+
+## 参与开发
+
+发现问题时，请[提交 Issue](https://github.com/usercat-a/orbit-impact-lab/issues/new)，说明浏览器、物体组合、初速度、时间倍率、重现步骤和预期结果。请勿上传含个人信息的截图。
+
+欢迎 Fork 本仓库，在独立分支修改源码。构建并运行测试后，向 `main` [发起 Pull Request](https://github.com/usercat-a/orbit-impact-lab/compare)。请描述改动和验证方法。若修改了界面，可附上效果图。
+
+---
+
+## English
+
+**Orbit Impact Lab** is a browser sandbox for building a small universe. Launch a moon, watch its path bend and see whether it flies past, falls into orbit or breaks another world apart.
+
+[Play now](https://orbit-lab-52.a1016756845.chatgpt.site) · [Report an issue](https://github.com/usercat-a/orbit-impact-lab/issues/new) · [Open a pull request](https://github.com/usercat-a/orbit-impact-lab/compare) · [MIT license](LICENSE)
+
+### About me
+
+I'm a 10-year-old elementary school student from China. I love programming, studying planets and exploring astronomy. I also make games with AI.
+
+### How I made the game
+
+**Start with an empty sky.** My first question was simple. If I put a planet anywhere I wanted and launched a spacecraft, where would gravity take it? The first version opened with Earth, the Moon and a satellite already in motion. I wanted players to choose the first planet themselves. That led to an empty sky and two separate buttons for placing and launching objects. Later I added a speed field because it was hard to repeat the same drag twice. Now I can try 8 km/s and 12 km/s from the same place and compare the paths.
+
+**What happens to the pieces?** The first collisions made sparks that quickly disappeared. I wanted those pieces to keep flying, attract each other and crash into other planets. When one early Moon–Mars collision left just three pieces, I asked for the number of fragments to depend on the impact energy. In a later test, the Moon hit Mars at 10.46 km/s and produced 75 fragments.
+
+**Why is the planet still round?** First we added glowing lava cracks that cool into dark scars. Then I wanted the edge of the planet to cave in. Could I hit the same spot until the planet broke in two? In one test, Earth split after six impacts. Five more hits on one half gave us three independent bodies. Different masses, speeds and angles change the outcome.
+
+**What if they never touch?** In the twin Jupiter demo, the two planets stretch toward each other as they orbit. Try setting the tidal multiplier to zero to watch them round out again. I also made room for imaginary worlds. Try placing a tiny black hole and a repulsive white hole on opposite sides of an asteroid.
+
+I came up with questions and decided how the game should feel. AI helped me write code and test the results. Sometimes I only knew that something felt off, like seeing too few pieces after a crash. Trying it out helped me turn that feeling into a rule we could test.
+
+### Quick start
+
+The controls are in Chinese. Start with an empty scene and choose **模拟设置与操作说明 → 双木星** for the twin Jupiter demo. Choose **清空** to start over. Place Earth, switch to launch mode, select the Moon, enter 8 km/s and drag toward Earth from outside its surface.
+
+| Control | Action |
+| --- | --- |
+| 放置 / 发射 | Place at rest or drag to launch. Leave speed blank for drag-based speed. |
+| 平移 / 删除 | Pan or remove an object. Right-drag to pan, scroll to zoom, or use two fingers. |
+| Space / ◎ | Pause or resume / fit all objects in view. |
+| 模拟设置与操作说明 | Adjust gravity and tides, toggle names, tracks and automatic fire. |
+
+The library has 52 presets. Natural objects use Earth masses and kilometres. Artificial objects use kilograms and metres. Reloading resets the scene.
+
+### Build, test and contribute
+
+Open [index.html](index.html) locally after downloading the repository. Everything needed to run is embedded. To rebuild, install stable Rust with rustup and Node.js 24, then run these commands from the repository root.
+
+```sh
+rustup target add wasm32-unknown-unknown
+node build.mjs
+node --test physics.mjs
+npx --yes --package typescript@5.9.3 tsc --noEmit
+```
+
+Rust owns the simulation. See `dynamics.rs` for gravity and tides, `collision.rs` and `fracture.rs` for impacts and splitting, and `devices.rs` for fictional machines. The WebAssembly interface connects `bridge.rs` with `engine.ts`. The interface, graphics and sound live in `app.ts` and `page.html`. The tests load the compiled WebAssembly directly from the built page.
+
+To report a bug, include the browser, objects, speeds, time scale, steps and expected result. To contribute, fork this project, create a branch, change the source, rebuild, run the tests and open a pull request against `main`. Include the updated standalone page and explain how you tested the change.
+
+### Model limits
+
+This is a two-dimensional Newtonian sandbox. The dotted preview freezes the other bodies. Tides use a gravity-gradient approximation. Fracture uses 256 radial samples and area-weighted mass shares. A minimum separation speed helps make splits visible, so mechanical energy is not guaranteed to be conserved. The simulation usually limits debris to 160 physical fragments and projectiles to 48. Crowded scenes can run below the requested time scale. Rings and accretion disks are visual effects. Black holes absorb on contact. Some objects follow fictional rules. Do not use the results for real-world orbit or impact predictions.
+
+Approximate data comes from [JPL planets](https://ssd.jpl.nasa.gov/planets/phys_par.html), [JPL satellites](https://ssd.jpl.nasa.gov/sats/phys_par/) and the [NASA Exoplanet Catalog](https://science.nasa.gov/exoplanet-catalog/). Some presets use illustrative values. Textures are generated procedurally.
