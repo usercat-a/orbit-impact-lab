@@ -7,7 +7,8 @@
 
 用鼠标或触摸屏搭建一个星系。给一颗月球设定初速，观察它掠过、坠入或撞碎另一颗星球。程序在浏览器本地运行，Rust 负责物理计算，TypeScript 负责交互、Canvas 绘制和 Web Audio 音效。
 
-![两颗木星在相互引力作用下发生潮汐形变](preview.png)
+![Uploading screencapture-orbit-lab-52-a1016756845-chatgpt-site-2026-12-21-22_04_20.png…]()
+
 
 ## 关于我
 
