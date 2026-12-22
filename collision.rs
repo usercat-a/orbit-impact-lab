@@ -9,8 +9,11 @@ impl World {
         if b.hole() && !a.hole() {
             std::mem::swap(&mut a, &mut b)
         }
-        let speed = (a.v - b.v).length();
-        let angle = (b.p - a.p).angle();
+        // Keep the original impact energy even after the pair moves together.
+        let state = a.contact_state.take();
+        b.contact_state = None;
+        let speed = state.as_ref().map_or_else(|| (a.v - b.v).length(), |s| s.speed);
+        let angle = state.map_or_else(|| (b.p - a.p).angle(), |s| s.initial.angle());
         let total = a.m + b.m;
         let energy = 0.5 * M * b.m * (a.m / total) * (speed * km_s() * 1000.).powi(2);
         let level = ((1. + energy / 1e7).log10() / 27.).min(1.);

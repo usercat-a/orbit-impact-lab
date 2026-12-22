@@ -15,6 +15,8 @@ interface Engine {
   ): number;
   remove_body(id: number): void;
   configure(gravity: number, boost: number, tide: number): void;
+  set_phase_seconds(seconds: number): void;
+  progress(index: number): number;
   advance(seconds: number, fire: number): number;
   snapshot(): number;
   rows(): number;
@@ -52,6 +54,7 @@ interface ViewBody {
   flash?: number;
   next?: number;
   damage?: number;
+  phase?: number;
   tide?: { xx: number; xy: number; yy: number; stretch: number };
   skin?: HTMLCanvasElement;
   crust?: { src: HTMLCanvasElement; span: number; x: number; y: number };
@@ -80,6 +83,7 @@ function settingsForEngine() {
 }
 function tick(dt: number) {
   settingsForEngine();
+  engine.set_phase_seconds(2.4 * parseInt($("rate").value));
   elapsed = engine.advance(dt * T, Number($("autoFire").checked));
   const count = engine.snapshot();
   const data = new Float64Array(
@@ -127,6 +131,7 @@ function tick(dt: number) {
       round: !!round,
       piece,
       damage,
+      phase: engine.progress(i),
       revision,
       next,
       path: old?.path ?? [],
@@ -150,6 +155,15 @@ function tick(dt: number) {
       logs.subarray(j, j + 12);
     const old = history.get(id),
       a = current.get(id);
+    if (type === 4) {
+      const first = old ?? a, second = history.get(other) ?? current.get(other);
+      if (first && second) {
+        impactSound(first, second, speed);
+        const core = giant(first.i) || giant(second.i);
+        say(core ? "撞到固态核 · 开始挤压" : "表面接触 · 开始挤压");
+      }
+      continue;
+    }
     if (type === 3) {
       if (a) a.flash = 1;
       dust.push({
@@ -190,7 +204,7 @@ function tick(dt: number) {
         y: source.y + Math.sin(angle) * source.r,
         chunk: !!secondary,
       };
-      impactSound(source, b, speed);
+      if (!(source.phase >= 0)) impactSound(source, b, speed);
       if (hole(ia)) {
         if (a) a.flash = 1;
         if (!secondary)

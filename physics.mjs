@@ -44,7 +44,7 @@ test("Collision ejects physical debris while conserving momentum and mass", () =
   e.spawn(0, 0, 0, 0, 0, 0, 1, 1);
   e.spawn(1, 0, 1.27, 0, -1, 0, 0.0123, 0.273);
   const before = total();
-  e.advance(1, 0);
+  e.advance(2.401, 0);
   conserved(before);
   assert.ok(rows().some((q) => q[9]));
   assert.ok(rows().some((q) => q[12] > 0));
@@ -65,7 +65,7 @@ test("Rock splits after repeated impacts", () => {
       a[8] * 0.25,
     );
     const before = total();
-    e.advance(0.001, 0);
+    e.advance(2.401, 0);
     conserved(before);
     if (rows().filter((q) => q[11] > 0).length === 2) return;
     for (const q of rows()) if (q[9]) e.remove_body(q[0]);
@@ -108,7 +108,7 @@ test("Repeated cuts keep finite visible remnants and conserve mass", () => {
     assert.ok(a);
     e.spawn(1,0,a[3]+a[8]*0.0001,a[4],a[5]-2,a[6],a[7]*0.02,a[8]*0.26);
     const before=total();
-    e.advance(0.01,0);
+    e.advance(2.401,0);
     conserved(before);
     const state=rows();
     const pieces=state.filter(q=>q[11]);
@@ -129,7 +129,7 @@ test("Independent impacts fill but never exceed the debris budget",()=>{
     e.spawn(0,0,i*100,0,0,0,1,1);
     e.spawn(1,0,i*100+1,0,-2,0,.01,.2);
     const before=total();
-    e.advance(.001,0);
+    e.advance(2.401,0);
     conserved(before);
     assert.equal(rows().filter(q=>q[9]).length, Math.min(32*(i+1),64));
   }
@@ -161,4 +161,76 @@ test("Denting a fragment reuses its clipped crust, never a new globe", () => {
   outline(orphan);
   paint(orphan);
   assert.equal(draws.length, 2);
+});
+test("All five gas envelopes allow free transit without a collision",()=>{
+  for(const kind of [3,12,13,14,33]){
+    init(0);
+    e.spawn(kind,0,0,0,0,0,100,10);
+    e.spawn(0,0,-14,4,14,0,1,1);
+    for(let i=0;i<400;i++){
+      e.advance(5,0);
+      assert.equal(e.event_count(),0);
+    }
+    assert.equal(rows().length,2);
+    assert.ok(rows()[1][3]>10);
+    assert.equal(rows()[1][5],14);
+  }
+});
+test("Grazing Jupiter demo bends the path but releases Earth intact",()=>{
+  init();
+  e.spawn(3,0,0,0,0,0,317.8,69911/6371);
+  e.spawn(0,0,-15,-8.5,14,0,1,1);
+  let min=Infinity;
+  for(let i=0;i<450;i++){
+    e.advance(5,0);
+    assert.equal(e.event_count(),0);
+    const [a,b]=rows();
+    min=Math.min(min,Math.hypot(a[3]-b[3],a[4]-b[4]));
+  }
+  assert.ok(min<10 && min>4);
+  assert.ok(rows()[1][3]>11 && rows()[1][6]>0);
+});
+test("Core demo contacts only at depth and keeps both masses through compression",()=>{
+  init();
+  e.set_phase_seconds(720);
+  e.spawn(3,0,0,0,0,0,317.8,69911/6371);
+  e.spawn(0,0,-15,0,14,0,1,1);
+  const before=total();
+  for(let i=0;i<200 && e.progress(0)<0;i++) e.advance(5,0);
+  let [a,b]=rows();
+  assert.ok(e.progress(0)>=0 && e.progress(0)<0.02);
+  const separation=Math.abs(a[3]-b[3]);
+  assert.ok(separation>3 && separation<4.1);
+  e.advance(360,0);
+  assert.equal(rows().length,2);
+  assert.ok(Math.abs(e.progress(0)-.5)<.02);
+  assert.ok(Math.abs(rows()[0][3]-rows()[1][3])<.55*separation);
+  conserved(before);
+  e.advance(361,0);
+  assert.ok(!rows().some(q=>q[1]===0));
+  conserved(before);
+});
+test("Removing a partner cancels compression without leaving a locked body",()=>{
+  init(0);
+  e.spawn(0,0,0,0,0,0,1,1);
+  const id=e.spawn(1,0,1,0,-1,0,.01,.2);
+  e.advance(1,0);
+  assert.ok(e.progress(0)>0);
+  e.remove_body(id);
+  e.advance(3,0);
+  assert.equal(e.progress(0),-1);
+  assert.equal(rows()[0][7],1);
+});
+test("Two simultaneous collisions resolve independently",()=>{
+  init(0);
+  for (const x of [0,50]){
+    e.spawn(0,0,x,0,0,0,1,1);
+    e.spawn(1,0,x+1,0,0,0,.01,.2);
+  }
+  const before=total();
+  e.advance(1,0);
+  assert.equal(rows().length,4);
+  e.advance(1.5,0);
+  assert.equal(rows().length,2);
+  conserved(before);
 });

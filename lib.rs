@@ -60,7 +60,15 @@ struct Wave {
     duration: f64,
 }
 #[derive(Default)]
+struct Contact {
+    partner: u32,
+    progress: f64,
+    initial: V,
+    speed: f64,
+}
+#[derive(Default)]
 struct Body {
+    contact_state: Option<Contact>,
     id: u32,
     kind: u32,
     color: u32,
@@ -132,12 +140,25 @@ impl Body {
         let u = self.ray(t);
         self.r * self.profile(u.angle()) / u.length()
     }
+    fn solid_radius(&self, angle: f64) -> f64 {
+        if self.gas() {
+            self.r * 0.25
+        } else {
+            self.radius(angle)
+        }
+    }
     fn contact(&self, b: &Self, d: V) -> f64 {
-        if self.shape.is_none() && b.shape.is_none() && self.stretch == 1. && b.stretch == 1. {
+        if !self.gas()
+            && !b.gas()
+            && self.shape.is_none()
+            && b.shape.is_none()
+            && self.stretch == 1.
+            && b.stretch == 1.
+        {
             return self.r + b.r;
         }
         let t = d.angle();
-        self.radius(t) + b.radius(t + PI)
+        self.solid_radius(t) + b.solid_radius(t + PI)
     }
     fn interaction(&self, b: &Self, time: f64, boost: f64) -> f64 {
         let has = |i| self.kind == i || b.kind == i;
@@ -164,6 +185,7 @@ impl Body {
 struct World {
     bodies: Vec<Body>,
     elapsed: f64,
+    phase_seconds: f64,
     serial: u32,
     pieces: u32,
     g: f64,

@@ -125,7 +125,7 @@ const groups: [string, number[]][] = [
 const artificial = (i) => (i >= 6 && i <= 9) || i >= 46,
   stellar = (i) =>
     i == 4 || (i >= 25 && i <= 27) || (i >= 34 && i <= 39 && !hole(i)),
-  giant = (i) => i == 3 || (i >= 12 && i <= 14);
+  giant = (i) => i == 3 || i == 33 || (i >= 12 && i <= 14);
 function surface(w: number, h = w) {
   let a = document.createElement("canvas");
   a.width = w;
@@ -337,7 +337,7 @@ function say(t) {
 }
 function burst(a, b, level, secondary) {
   const angle = Math.atan2(b.y - a.y, b.x - a.x),
-    edge = radial(a, angle),
+    edge = giant(a.i) ? a.r * 0.25 : radial(a, angle),
     x = a.x + edge * Math.cos(angle),
     y = a.y + edge * Math.sin(angle);
   const power = (0.5 + 1.6 * level) * (secondary ? 0.38 : 1);
@@ -573,6 +573,20 @@ function tideExample(id) {
 }
 $("gasDemo").onclick = () => tideExample(3);
 $("starDemo").onclick = () => tideExample(4);
+
+function coreDemo(hit: boolean) {
+  if (bodies.length) return say("请先清空场景，再开始演示");
+  $("rate").value = "300×";
+  $("grav").value = 1;
+  register(obj(3, 0, 0, 0, 0));
+  register(obj(0, -15, hit ? 0 : -8.5, 14, 0));
+  camera();
+  S = Math.min((W - (compact() ? 0 : 260)) / 37, H / 38);
+  if (compact()) $("panel").classList.add("closed");
+  if (paused) $("play").click();
+}
+$("flyby").onclick = () => coreDemo(false);
+$("coreHit").onclick = () => coreDemo(true);
 
 function refreshOutline(a) {
   const path = new Path2D();
@@ -1412,7 +1426,7 @@ function frame(now) {
   if ($("tracks").checked) {
     if (bodies.length <= 8)
       for (let a of bodies)
-        if (!a.round && bodies.some((b) => b.m > a.m * 5))
+        if (!a.round && !(a.phase >= 0) && bodies.some((b) => b.m > a.m * 5))
           predict(a, bodies, false);
     for (let a of bodies) {
       if (!paused && !aiming) {
@@ -1425,7 +1439,51 @@ function frame(now) {
       g.stroke();
     }
   }
-  for (let a of bodies) draw(a);
+  // Draw gas behind transiting bodies. The solid core does not stretch with the clouds.
+  for (const a of bodies) if (giant(a.i)) {
+    draw(a);
+    const x = X + a.x*S, y = Y + a.y*S, r = a.r*S/4;
+    if (r >= 3) {
+      g.save();
+      circle(x,y,r,"#682a2680");
+      g.beginPath();
+      g.arc(x,y,r,0,tau);
+      g.strokeStyle = "#ffda8a";
+      g.setLineDash([5,4]);
+      g.lineWidth = 1.6;
+      g.stroke();
+      g.restore();
+    }
+  }
+  for (const a of bodies) if (!giant(a.i)) draw(a);
+  for (const a of bodies) {
+    if (a.chunk || a.round) continue;
+    const t = a.phase ?? -1;
+    const transit = t < 0 && !giant(a.i) && bodies.some(b => giant(b.i) &&
+      Math.hypot(b.x-a.x,b.y-a.y) < radial(b, Math.atan2(a.y-b.y,a.x-b.x))+a.r);
+    if (t < 0 && !transit) continue;
+    const x = X+a.x*S, y = Y+a.y*S, radius = Math.max(7,a.r*S);
+    if (x < -radius || x > W+radius || y < -radius || y > H+radius) continue;
+    g.save();
+    const tint = transit ? "#95efff" : "#ffd08b";
+    g.lineWidth = 2;
+    g.strokeStyle = tint;
+    g.beginPath();
+    g.arc(x,y,radius+4,-pi/2,-pi/2+tau*(transit ? 1 : t));
+    g.stroke();
+    // Label the smaller body only, leaving the target visible.
+    if (transit || !bodies.some(b => b !== a && b.phase === t && (b.m>a.m || (b.m===a.m && b.id<a.id)))) {
+      const label = transit ? "穿越气层" : (t<.2 ? "接触" : t<.7 ? "挤压" : "聚合") + "  " + Math.floor(100*t) + "%";
+      const top = Math.max(70, y-radius-35);
+      g.fillStyle = "#081324e6";
+      g.fillRect(x-48,top,96,24);
+      g.fillStyle = tint;
+      g.font = "bold 13px sans-serif";
+      g.textAlign = "center";
+      g.fillText(label,x,top+17);
+    }
+    g.restore();
+  }
   debris(paused || aiming ? 0 : dt);
   if (drag?.m == "place") {
     g.globalAlpha = 0.65;

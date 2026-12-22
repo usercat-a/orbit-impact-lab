@@ -27,7 +27,14 @@ pub extern "C" fn spawn(
 }
 #[no_mangle]
 pub extern "C" fn remove_body(id: u32) {
-    world(|w| w.bodies.retain(|q| q.id != id))
+    world(|w| {
+        w.bodies.retain(|q| q.id != id);
+        for q in &mut w.bodies {
+            if q.contact_state.as_ref().is_some_and(|s| s.partner == id) {
+                q.contact_state = None;
+            }
+        }
+    })
 }
 #[no_mangle]
 pub extern "C" fn configure(g: f64, b: f64, k: f64) {
@@ -35,6 +42,19 @@ pub extern "C" fn configure(g: f64, b: f64, k: f64) {
         w.g = g.clamp(0., 100.);
         w.boost = b.clamp(1., 10.);
         w.gain = k.clamp(0., 5.)
+    })
+}
+#[no_mangle]
+pub extern "C" fn set_phase_seconds(seconds: f64) {
+    world(|w| w.phase_seconds = seconds.clamp(2.4, 48000.))
+}
+#[no_mangle]
+pub extern "C" fn progress(index: usize) -> f64 {
+    world(|w| {
+        w.bodies[index]
+            .contact_state
+            .as_ref()
+            .map_or(-1., |s| s.progress)
     })
 }
 #[no_mangle]

@@ -35,6 +35,67 @@ impl Body {
     }
 }
 impl World {
+    // Lock a contacting pair to its barycentre. The two masses remain
+    // independent gravity sources until compression finishes.
+    fn begin_contact(&mut self, i: usize, j: usize) {
+        let (left, right) = self.bodies.split_at_mut(j);
+        let (a, b) = (&mut left[i], &mut right[0]);
+        let d = b.p - a.p;
+        let speed = (a.v - b.v).length();
+        let v = (a.v * a.m + b.v * b.m) * (1. / (a.m + b.m));
+        a.v = v;
+        b.v = v;
+        a.contact_state = Some(Contact {
+            partner: b.id,
+            progress: 0.,
+            initial: d,
+            speed,
+        });
+        b.contact_state = Some(Contact {
+            partner: a.id,
+            progress: 0.,
+            initial: d * -1.,
+            speed,
+        });
+        self.events.push([
+            4.,
+            a.id as f64,
+            b.id as f64,
+            d.angle(),
+            0.,
+            speed * km_s(),
+            0.,
+            self.elapsed,
+            0.,
+            0.,
+            0.,
+            0.,
+        ]);
+    }
+    fn compress(&mut self, dt: f64) {
+        for j in 1..self.bodies.len() {
+            let (left, right) = self.bodies.split_at_mut(j);
+            let b = &mut right[0];
+            let Some(sb) = &mut b.contact_state else {
+                continue;
+            };
+            let Some(a) = left.iter_mut().find(|q| q.id == sb.partner) else {
+                continue;
+            };
+            let sa = a.contact_state.as_mut().unwrap();
+            let t = (sa.progress + dt / self.phase_seconds.max(2.4)).min(1.);
+            sa.progress = t;
+            sb.progress = t;
+            let delta = sa.initial * (1. - t * t * (3. - 2. * t));
+            let inv = 1. / (a.m + b.m);
+            let center = (a.p * a.m + b.p * b.m) * inv;
+            let v = (a.v * a.m + b.v * b.m) * inv;
+            a.p = center - delta * (b.m * inv);
+            b.p = center + delta * (a.m * inv);
+            a.v = v;
+            b.v = v;
+        }
+    }
     // Stop after a bounded amount of pair work so large debris fields do not stall the UI.
     pub(super) fn step(&mut self, seconds: f64, fire: bool) {
         self.events.clear();
@@ -58,11 +119,18 @@ impl World {
                     work += 1;
                     let d = b.p - a.p;
                     let r = d.length();
-                    let gap = r - a.contact(b, d);
-                    if gap <= 0. {
+                    if a.contact_state.as_ref().is_some_and(|s| s.partner == b.id) {
+                        continue;
+                    }
+                    let contact = a.contact(b, d);
+                    let gap = r - contact;
+                    let busy = a.contact_state.is_some() || b.contact_state.is_some();
+                    if gap <= 0. && !busy {
                         hit = Some((i, j));
                         break 'pairs;
                     }
+                    // Defer third-body contacts and soften gravity during overlap.
+                    let r = if busy { r.max(contact) } else { r };
                     let f = self.g * a.interaction(b, self.elapsed, self.boost) / r.powi(3);
                     a.acc = a.acc + d * (b.m * f);
                     b.acc = b.acc - d * (a.m * f);
@@ -74,17 +142,38 @@ impl World {
                     }
                     h = h
                         .min(0.04 / (f.abs() * (a.m + b.m)).sqrt())
-                        .min((0.65 * gap + 0.4 * (a.r + b.r)) / (a.v - b.v).length());
+                        .min((0.65 * gap.max(0.) + 0.4 * contact) / (a.v - b.v).length());
                 }
             }
             if let Some((i, j)) = hit {
-                self.collide(i, j);
+                let a = &self.bodies[i];
+                let b = &self.bodies[j];
+                if a.elastic() && b.elastic() {
+                    self.begin_contact(i, j);
+                } else {
+                    self.collide(i, j);
+                }
                 continue;
+            }
+            for a in &self.bodies {
+                if let Some(s) = &a.contact_state {
+                    h = h.min((1. - s.progress) * self.phase_seconds.max(2.4) / time_unit());
+                }
             }
             for a in &mut self.bodies {
                 a.relax(h, self.gain);
                 a.v = a.v + a.acc * h;
                 a.p = a.p + a.v * h
+            }
+            self.compress(h * time_unit());
+            while let Some(i) = self.bodies.iter().position(|a| {
+                a.contact_state
+                    .as_ref()
+                    .is_some_and(|s| s.progress >= 1. - 1e-10)
+            }) {
+                let partner = self.bodies[i].contact_state.as_ref().unwrap().partner;
+                let j = self.bodies.iter().position(|b| b.id == partner).unwrap();
+                self.collide(i, j);
             }
             remaining -= h;
             self.elapsed += h * time_unit()
