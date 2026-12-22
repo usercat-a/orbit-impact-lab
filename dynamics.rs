@@ -42,7 +42,7 @@ impl World {
         let mut remaining = seconds / time_unit();
         let mut work = 0;
         for _ in 0..800 {
-            if remaining <= 0. || work >= 160000 {
+            if remaining <= 0. || work >= 65000 {
                 break;
             }
             let mut h = remaining.min(0.02);

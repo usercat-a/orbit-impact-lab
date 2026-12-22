@@ -9,6 +9,8 @@ mod dynamics;
 mod fracture;
 
 const M: f64 = 5.972e24;
+const MAX_CHUNKS: usize = 64;
+const MAX_PIECES: usize = 24;
 const N: usize = 256;
 fn time_unit() -> f64 {
     (6371_f64.powi(3) / 398600.).sqrt()

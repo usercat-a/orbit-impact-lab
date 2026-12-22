@@ -413,6 +413,7 @@
         max-width: 94px;
       }
     }
+  #sound {padding:2px 7px;display:grid;place-items:center} #sound svg{width:30px;height:30px} #sound[aria-pressed=false]{filter:grayscale(1);opacity:.55}
   </style>
   <canvas id="sky"></canvas>
   <header>
@@ -429,7 +430,7 @@
       <circle cx="35" cy="9" r="3" fill="#ffc16a" /></svg
     ><b>引力场</b><small>天体撞击模拟器 · Rust + Wasm</small
     ><span id="stats"></span><button id="open">物体库</button
-    ><button id="sound">音效开</button><button id="reset">↺ 重置</button
+    ><button id="sound" aria-label="碰撞音效" aria-pressed="true" title="音效开"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="120" height="120"><path fill="#253364" stroke="#9edfff" stroke-width="3" stroke-linejoin="round" d="M11 28 12 6 26 14Q32 12 38 14L52 6 53 28Q61 53 32 54 3 53 11 28Z"/><path stroke="#bb97ff" stroke-width="5" fill="none" d="M6 36C6 0 58 0 58 36"/><g fill="#63f5dd"><rect x="2" y="26" width="12" height="20" rx="6"/><rect x="50" y="26" width="12" height="20" rx="6"/><circle cx="24" cy="32" r="3"/><circle cx="40" cy="32" r="3"/></g><path d="M26 39Q29 44 32 39Q35 44 38 39" stroke="white" stroke-width="2.5" fill="none"/><ellipse cx="32" cy="50" rx="24" ry="7" stroke="#ffc479" stroke-width="4" fill="none" transform="rotate(-12 32 50)"/><rect x="26" y="51" width="12" height="10" rx="4" fill="#62ffe2" stroke="#253364" stroke-width="2"/></svg></button><button id="reset">↺ 重置</button
     ><button id="clear">清空</button>
   </header>
   <aside class="glass" id="panel">

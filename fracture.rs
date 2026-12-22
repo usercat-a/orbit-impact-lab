@@ -22,7 +22,7 @@ impl Body {
         shape.line[j] * (1. - u.fract()) + shape.line[(j + 1) % N] * u.fract()
     }
     pub(super) fn dent(&mut self, b: &Body, angle: f64, energy: f64) {
-        if energy <= 0. || !self.elastic() || self.star() || self.gas() {
+        if self.damage >= 1. || energy <= 0. || !self.elastic() || self.star() || self.gas() {
             return;
         }
         let ice = matches!(self.kind, 16 | 19 | 21 | 23 | 24 | 30 | 42);
@@ -110,6 +110,12 @@ impl World {
             }
             self.pieces += 1;
             part.piece = self.pieces;
+            // Repeated cuts can leave a sub-pixel sliver. Re-form compact rubble
+            // using its mass-derived radius instead of shrinking the outline forever.
+            let area = shape.line.iter().map(|x| x*x).sum::<f64>() / N as f64;
+            if !(0.15..=4.).contains(&area) {
+                shape = Box::<Shape>::default();
+            }
             part.shape = Some(shape);
             part.revision = 1;
             part

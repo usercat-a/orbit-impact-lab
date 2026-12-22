@@ -342,7 +342,7 @@ function burst(a, b, level, secondary) {
     y = a.y + edge * Math.sin(angle);
   const power = (0.5 + 1.6 * level) * (secondary ? 0.38 : 1);
   dust.push({ x, y, dx: 0, dy: 0, age: 0, life: 0.46, flash: true, power });
-  for (let k = 0; k < (secondary ? 45 : 225) * power; k++) {
+  for (let k = 0; k < (secondary ? 12 : 180) * power; k++) {
     const spark = k % 3 !== 0,
       t = angle + (rand() - 0.5) * 3.55,
       s = ((spark ? 120 + rand() * 380 : 35 + rand() * 128) * power) / S;
@@ -364,7 +364,7 @@ function burst(a, b, level, secondary) {
         : [b.col, a.col, "#ad9383", "#808899"][k % 4],
     });
   }
-  if (dust.length > 2200) dust.splice(0, dust.length - 2200);
+  if (dust.length > 900) dust.splice(0, dust.length - 900);
 }
 function debris(dt) {
   for (let q of dust) {
@@ -444,7 +444,7 @@ function unlock() {
     if (audioCtx.state === "suspended") audioCtx.resume();
   } catch {
     sound = false;
-    $("sound").textContent = "无音频";
+    $("sound").title = "无音频";
   }
 }
 addEventListener("pointerdown", unlock);
@@ -452,7 +452,8 @@ $("sound").onclick = () => {
   sound = !sound;
   if (sound) unlock();
   if (master) master.gain.value = sound ? 0.34 : 0;
-  $("sound").textContent = sound ? "音效开" : "音效关";
+  $("sound").setAttribute("aria-pressed", String(sound));
+  $("sound").title = sound ? "音效开" : "音效关";
 };
 function impactSound(a, b, v) {
   if (!sound || !master) return;
@@ -1333,6 +1334,11 @@ function draw(a, ghost = false) {
       a.r * S,
     );
   if (x < -3 * r || x > W + 2 * r || y < -2 * r || y > H + 2 * r) return;
+  if (a.chunk && r < 6) {
+    circle(x, y, r, a.col);
+    circle(x-r*.25, y-r*.25, r*.38, "#ffffff70");
+    return;
+  }
   const z = a.tide;
   if (z) {
     g.save();
@@ -1361,7 +1367,8 @@ function draw(a, ghost = false) {
     g.arc(x, y, (a.r + 0.52) * S, 0, tau);
     g.stroke();
   }
-  if (a.shape) damagedSurface(a, x, y, r);
+  if (a.piece && a.r * S < 5) circle(x, y, 4, a.col);
+  else if (a.shape) damagedSurface(a, x, y, r);
   else renderBody(g, a.i, a.col, x, y, r, a.flash);
   if (!ghost) drawScars(a, x, y, r);
   if (a.flash && !paused) a.flash = Math.max(0, a.flash - 0.022);
@@ -1399,7 +1406,7 @@ function frame(now) {
     for (let a of bodies) {
       if (!paused && !aiming) {
         a.path.push([a.x, a.y]);
-        if (a.path.length > (a.round ? 12 : a.chunk ? 52 : 460)) a.path.shift();
+        if (a.path.length > (a.round ? 12 : a.chunk ? 18 : 460)) a.path.shift();
       }
       g.beginPath();
       for (let [x, y] of a.path) g.lineTo(X + x * S, Y + y * S);

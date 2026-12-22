@@ -16,7 +16,7 @@ impl World {
         let level = ((1. + energy / 1e7).log10() / 27.).min(1.);
         let local = a.ray(angle).angle();
         let secondary = a.chunk || b.chunk;
-        let requested = if a.hole() || secondary || energy <= 0. {
+        let requested = if a.hole() || secondary || a.piece != 0 || b.piece != 0 || energy <= 0. {
             0
         } else if a.projectile || b.projectile {
             (2. + 6. * level).ceil() as usize
@@ -25,7 +25,7 @@ impl World {
                 * if a.kind == 42 || b.kind == 42 { 2 } else { 1 }
         };
         let n =
-            requested.min(160usize.saturating_sub(self.bodies.iter().filter(|q| q.chunk).count()));
+            requested.min(32).min(MAX_CHUNKS.saturating_sub(self.bodies.iter().filter(|q| q.chunk).count()));
         self.events.push([
             1.,
             a.id as f64,
@@ -63,7 +63,7 @@ impl World {
             }
         }
         a.dent(&b, local, energy);
-        if a.projectile {
+        if a.projectile && self.bodies.iter().filter(|q| q.chunk).count() < MAX_CHUNKS {
             a.projectile = false;
             a.chunk = true
         }
@@ -111,7 +111,8 @@ impl World {
             a.p = a.p - offset * (1. / a.m);
             a.v = a.v - impulse * (1. / a.m)
         }
-        if a.damage >= 1. {
+        // At capacity keep the damaged remnant and all its mass. Never evict older pieces.
+        if a.damage >= 1. && self.bodies.iter().filter(|q| q.piece != 0).count() + 2 <= MAX_PIECES {
             self.split(a, speed)
         } else {
             self.bodies.push(a)

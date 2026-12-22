@@ -98,7 +98,7 @@ cargo check --locked --target wasm32-unknown-unknown
 
 - 引力采用二维牛顿模型，按物体对计算。虚线预测暂时固定其他天体的位置，实际轨道会随系统演化改变。
 - 潮汐用引力梯度估算，表面用 256 个方向采样。断裂质量按断面两侧的面积分配。为方便观察，分离速度设有下限，因此系统不保证机械能守恒。
-- 碎星数量随相对撞击动能变化，通常最多同时模拟 160 颗碎星和 48 枚微型弹体。火花不参与引力。物体较多时每帧计算量受限，实际时间倍率可能低于设置值。
+- 碎星数量随相对撞击动能变化，每次最多新增 32 颗，最多同时模拟 64 颗碎星、24 块断裂残体和 48 枚微型弹体。火花不参与引力。物体较多时每帧计算量受限，实际时间倍率可能低于设置值。
 - 星环、吸积盘和岩浆是视觉效果。小物体可能放大绘制。黑洞采用接触吞噬规则。虚构天体及特殊装置使用游戏规则。模拟器适合互动演示，不适用于真实天体轨道或撞击风险预测。
 
 主要参数参考 [JPL 行星资料](https://ssd.jpl.nasa.gov/planets/phys_par.html)、[JPL 卫星资料](https://ssd.jpl.nasa.gov/sats/phys_par/) 和 [NASA 系外行星目录](https://science.nasa.gov/exoplanet-catalog/)。部分参数为取整值或示例值，外观为程序生成。
@@ -165,6 +165,6 @@ To report a bug, include the browser, objects, speeds, time scale, steps and exp
 
 ### Model limits
 
-This is a two-dimensional Newtonian sandbox. The dotted preview freezes the other bodies. Tides use a gravity-gradient approximation. Fracture uses 256 radial samples and area-weighted mass shares. A minimum separation speed helps make splits visible, so mechanical energy is not guaranteed to be conserved. The simulation usually limits debris to 160 physical fragments and projectiles to 48. Crowded scenes can run below the requested time scale. Rings and accretion disks are visual effects. Black holes absorb on contact. Some objects follow fictional rules. Do not use the results for real-world orbit or impact predictions.
+This is a two-dimensional Newtonian sandbox. The dotted preview freezes the other bodies. Tides use a gravity-gradient approximation. Fracture uses 256 radial samples and area-weighted mass shares. A minimum separation speed helps make splits visible, so mechanical energy is not guaranteed to be conserved. The simulation limits ejecta to 32 per impact, 64 live debris bodies and 24 split remnants and projectiles to 48. Crowded scenes can run below the requested time scale. Rings and accretion disks are visual effects. Black holes absorb on contact. Some objects follow fictional rules. Do not use the results for real-world orbit or impact predictions.
 
 Approximate data comes from [JPL planets](https://ssd.jpl.nasa.gov/planets/phys_par.html), [JPL satellites](https://ssd.jpl.nasa.gov/sats/phys_par/) and the [NASA Exoplanet Catalog](https://science.nasa.gov/exoplanet-catalog/). Some presets use illustrative values. Textures are generated procedurally.

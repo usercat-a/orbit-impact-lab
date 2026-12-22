@@ -99,3 +99,34 @@ test("Automatic fire respects switch and launches three projectiles", () => {
   e.advance(1, 1);
   assert.equal(rows().filter((q) => q[10]).length, 3);
 });
+test("Repeated cuts keep finite visible remnants and conserve mass", () => {
+  init(0);
+  e.spawn(0,0,0,0,0,0,1,1);
+  let splits = 0;
+  for(let k=0;k<180;k++) {
+    const a = rows().filter(q=>!q[9]).sort((a,b)=>b[7]-a[7])[0];
+    assert.ok(a);
+    e.spawn(1,0,a[3]+a[8]*0.0001,a[4],a[5]-2,a[6],a[7]*0.02,a[8]*0.26);
+    const before=total();
+    e.advance(0.01,0);
+    conserved(before);
+    const state=rows();
+    const pieces=state.filter(q=>q[11]);
+    splits=Math.max(splits,pieces.length);
+    assert.ok(pieces.length<=24);
+    assert.ok(state.filter(q=>q[9]).length<=64);
+    for(const q of state) assert.ok(q.every(Number.isFinite)&&q[8]>0);
+  }
+  assert.ok(splits>=4, String(splits));
+});
+test("Independent impacts fill but never exceed the debris budget",()=>{
+  init(0);
+  for(let i=0;i<12;i++){
+    e.spawn(0,0,i*100,0,0,0,1,1);
+    e.spawn(1,0,i*100+1,0,-2,0,.01,.2);
+    const before=total();
+    e.advance(.001,0);
+    conserved(before);
+    assert.equal(rows().filter(q=>q[9]).length, Math.min(32*(i+1),64));
+  }
+});

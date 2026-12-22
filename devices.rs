@@ -40,7 +40,7 @@ impl World {
         let mut distance = f64::INFINITY;
         let count = self.bodies.iter().filter(|b| b.projectile).count();
         if seed {
-            if self.bodies.iter().filter(|b| b.chunk).count() >= 160 {
+            if self.bodies.iter().filter(|b| b.chunk).count() >= MAX_CHUNKS {
                 return;
             }
         } else {
