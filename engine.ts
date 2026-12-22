@@ -54,6 +54,7 @@ interface ViewBody {
   damage?: number;
   tide?: { xx: number; xy: number; yy: number; stretch: number };
   skin?: HTMLCanvasElement;
+  crust?: { src: HTMLCanvasElement; span: number; x: number; y: number };
   scars?: Array<Record<string, any>>;
 }
 const wasmBytes = Uint8Array.from(atob("__ORBIT_WASM__"), (ch) =>
@@ -166,7 +167,7 @@ function tick(dt: number) {
       if (!child) continue;
       if (old?.shape && child.shape) {
         buildSkin(old);
-        const k = n / child.r;
+        const k = (n * logs[j + 8]) / child.r;
         buildSkin(child, {
           src: old.skin,
           span: (old.extent + 0.02) * k,

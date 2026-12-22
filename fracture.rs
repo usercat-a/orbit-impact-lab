@@ -85,6 +85,7 @@ impl World {
                 (a.profile(theta + offset) * 0.76).min(2. * first / (3. * area)),
             )
         });
+        let mut scales = [1.; 2];
         let mut pieces = [0usize, 1].map(|i| {
             let sign = if i == 0 { 1. } else { -1. };
             let share = halves[i].0 / (halves[0].0 + halves[1].0);
@@ -105,17 +106,18 @@ impl World {
                 }
                 shape.line[j] = (lo * a.r / part.r).max(0.001);
             }
+            // Preserve the cut profile even for thin slivers. Apply the same
+            // uniform scale to the inherited surface in the renderer.
+            let area = shape.line.iter().map(|x| x*x).sum::<f64>() / N as f64;
+            scales[i] = (area.clamp(0.15, 4.) / area).sqrt();
+            for l in &mut shape.line {
+                *l *= scales[i];
+            }
             for j in 0..N / 2 {
                 shape.width[j] = shape.line[j] + shape.line[j + N / 2]
             }
             self.pieces += 1;
             part.piece = self.pieces;
-            // Repeated cuts can leave a sub-pixel sliver. Re-form compact rubble
-            // using its mass-derived radius instead of shrinking the outline forever.
-            let area = shape.line.iter().map(|x| x*x).sum::<f64>() / N as f64;
-            if !(0.15..=4.).contains(&area) {
-                shape = Box::<Shape>::default();
-            }
             part.shape = Some(shape);
             part.revision = 1;
             part
@@ -142,7 +144,7 @@ impl World {
                 halves[i].1,
                 a.r,
                 self.elapsed,
-                0.,
+                scales[i],
                 0.,
                 0.,
                 0.,

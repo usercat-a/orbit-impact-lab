@@ -114,6 +114,10 @@ test("Repeated cuts keep finite visible remnants and conserve mass", () => {
     const pieces=state.filter(q=>q[11]);
     splits=Math.max(splits,pieces.length);
     assert.ok(pieces.length<=24);
+    for (const q of pieces) {
+      const shape = new Float64Array(e.memory.buffer, q[17], 256);
+      assert.ok(Math.max(...shape) - Math.min(...shape) > 0.001, "Fragment reset to a sphere");
+    }
     assert.ok(state.filter(q=>q[9]).length<=64);
     for(const q of state) assert.ok(q.every(Number.isFinite)&&q[8]>0);
   }
@@ -129,4 +133,32 @@ test("Independent impacts fill but never exceed the debris budget",()=>{
     conserved(before);
     assert.equal(rows().filter(q=>q[9]).length, Math.min(32*(i+1),64));
   }
+});
+test("Denting a fragment reuses its clipped crust, never a new globe", () => {
+  // Exercise the built renderer with a recording canvas instead of a browser.
+  const draws = [];
+  const ctx = {
+    translate(){}, scale(){}, save(){}, clip(){}, fillRect(){}, restore(){}, stroke(){},
+    createRadialGradient(){ return {addColorStop(){}}; },
+    drawImage(src){ draws.push(src); },
+  };
+  const surface = width => ({ width, getContext: () => ctx });
+  const code = html.slice(html.indexOf("function refreshOutline("), html.indexOf("function damagedSurface("));
+  const [outline, paint] = Function("surface","renderBody","Path2D","samples","tau",
+    code + "\nreturn [refreshOutline, buildSkin];")(
+      surface, () => assert.fail("Rendered a fresh planet"), class {lineTo(){} closePath(){}}, 256, 2*Math.PI);
+  const a = {piece: 1, i: 0, shape: new Float64Array(256).fill(.7)};
+  const parent = surface(640);
+  outline(a);
+  paint(a, {src:parent, span:1, x:.2, y:0});
+  const cut = a.skin;
+  a.shape[0] = .4;
+  outline(a);
+  paint(a);
+  assert.equal(draws[0], parent);
+  assert.equal(draws[1], cut);
+  const orphan = {piece: 2, i: 0, shape:a.shape};
+  outline(orphan);
+  paint(orphan);
+  assert.equal(draws.length, 2);
 });

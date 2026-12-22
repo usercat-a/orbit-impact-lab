@@ -576,7 +576,7 @@ $("starDemo").onclick = () => tideExample(4);
 
 function refreshOutline(a) {
   const path = new Path2D();
-  a.extent = 1;
+  a.extent = a.piece ? 0 : 1;
   for (let j = 0; j < samples; j++) {
     const t = (j * tau) / samples,
       l = a.shape[j];
@@ -596,22 +596,33 @@ function buildSkin(a, inherited = null) {
     ctx.scale(unit, unit);
     ctx.save();
     ctx.clip(a.outline);
+    // Keep a clipped copy of the original fragment, never the whole planet.
+    // Later dents invalidate the draw cache but not this piece's crust.
+    const firstCut = !!inherited;
+    inherited ??= a.crust;
+    if (a.piece) {
+      const rock = ctx.createRadialGradient(0, 0, 0, 0, 0, a.extent);
+      rock.addColorStop(0, "#d55d36");
+      rock.addColorStop(0.55, "#713125");
+      rock.addColorStop(1, "#35232c");
+      ctx.fillStyle = rock;
+      ctx.fillRect(-a.extent, -a.extent, 2 * a.extent, 2 * a.extent);
+    }
     if (inherited) {
       const { src, span, x, y } = inherited;
-      ctx.fillStyle = a.col;
-      ctx.fillRect(-a.extent, -a.extent, 2 * a.extent, 2 * a.extent);
       ctx.drawImage(src, -span - x, -span - y, 2 * span, 2 * span);
-    } else renderBody(ctx, a.i, a.col, 0, 0, a.extent + 0.004);
+    } else if (!a.piece) renderBody(ctx, a.i, a.col, 0, 0, a.extent + 0.004);
     ctx.restore();
     ctx.lineWidth = 0.009;
     ctx.strokeStyle = a.i === 0 ? "#74ceffba" : "#fff4ce55";
     ctx.stroke(a.outline);
     a.skin = skin;
+    if (firstCut) a.crust = { src: skin, span: a.extent + 0.02, x: 0, y: 0 };
   }
 }
 function damagedSurface(a, x, y, r) {
   buildSkin(a);
-  if (a.i == 0) {
+  if (a.i == 0 && !a.piece) {
     g.save();
     g.translate(x, y);
     g.scale(r, r);
@@ -1367,8 +1378,8 @@ function draw(a, ghost = false) {
     g.arc(x, y, (a.r + 0.52) * S, 0, tau);
     g.stroke();
   }
-  if (a.piece && a.r * S < 5) circle(x, y, 4, a.col);
-  else if (a.shape) damagedSurface(a, x, y, r);
+  if (a.piece && a.extent) r = Math.max(r, 4 / a.extent);
+  if (a.shape) damagedSurface(a, x, y, r);
   else renderBody(g, a.i, a.col, x, y, r, a.flash);
   if (!ghost) drawScars(a, x, y, r);
   if (a.flash && !paused) a.flash = Math.max(0, a.flash - 0.022);
