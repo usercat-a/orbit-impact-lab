@@ -27,6 +27,11 @@ impl Body {
                 s = s + w.axis * (-(4. * PI * w.phase).cos() * (-4. * w.phase).exp());
             }
         }
+        if let Some(c) = &self.contact_state {
+            let t = c.progress;
+            let pressure = (PI * t).sin() * (0.16 + 0.22 * c.speed.min(3.) / 3.);
+            s = s - V::dir(2. * c.initial.angle()) * pressure;
+        }
         let mag = s.length();
         let amount = if mag < 0.0002 { 0. } else { mag.min(0.61) };
         self.diag = amount.cosh();
@@ -47,12 +52,14 @@ impl World {
         b.v = v;
         a.contact_state = Some(Contact {
             partner: b.id,
+            ejected: 0,
             progress: 0.,
             initial: d,
             speed,
         });
         b.contact_state = Some(Contact {
             partner: a.id,
+            ejected: 0,
             progress: 0.,
             initial: d * -1.,
             speed,
@@ -63,6 +70,119 @@ impl World {
             b.id as f64,
             d.angle(),
             0.,
+            speed * km_s(),
+            0.,
+            self.elapsed,
+            0.,
+            0.,
+            0.,
+            0.,
+        ]);
+    }
+    // Emit mirrored pairs so that ejecta do not shift the centre of mass
+    // or add net momentum. Reuse the final impact's debris budget.
+    fn eject(&mut self, i: usize, j: usize, wave: usize) {
+        let room = MAX_CHUNKS.saturating_sub(self.bodies.iter().filter(|q| q.chunk).count());
+        let (left, right) = self.bodies.split_at_mut(j);
+        let (mut a, mut b) = (&mut left[i], &mut right[0]);
+        if a.m < b.m {
+            std::mem::swap(&mut a, &mut b);
+        }
+        let state = a.contact_state.as_ref().unwrap();
+        let angle = state.initial.angle();
+        let speed = state.speed;
+        let energy = 0.5 * M * b.m * (a.m / (a.m + b.m)) * (speed * km_s() * 1000.).powi(2);
+        let level = ((1. + energy / 1e7).log10() / 27.).min(1.);
+        if wave == 0 {
+            a.dent(b, a.ray(angle).angle(), energy);
+            b.dent(a, b.ray(angle + PI).angle(), energy);
+        }
+        let pairs = if a.piece != 0 || b.piece != 0 || speed == 0. {
+            0
+        } else {
+            ((1. + 3. * level * level).round() as usize).min(room / 2)
+        };
+        self.events.push([
+            5.,
+            a.id as f64,
+            b.id as f64,
+            angle,
+            energy,
+            speed * km_s(),
+            (pairs * 2) as f64,
+            self.elapsed,
+            wave as f64,
+            0.,
+            0.,
+            0.,
+        ]);
+        if pairs == 0 {
+            return;
+        }
+        a.contact_state.as_mut().unwrap().ejected += pairs * 2;
+        b.contact_state.as_mut().unwrap().ejected += pairs * 2;
+        let fraction = 0.004 + 0.013 * level;
+        let mass = b.m * fraction / (2 * pairs) as f64;
+        let radius = b.r * (fraction / (2 * pairs) as f64).cbrt();
+        let origin = b.p;
+        let velocity = b.v;
+        let color = b.color;
+        let spacing = radius * 2.5;
+        let base = (b.r * b.stretch).max(a.solid_radius(angle + PI / 2.) * 1.3)
+            + spacing * (1. + wave as f64);
+        b.m -= mass * (2 * pairs) as f64;
+        b.r *= (1. - fraction).cbrt();
+        for k in 0..pairs {
+            let tilt = (k as f64 - (pairs - 1) as f64 / 2.) * 0.34 + (wave as f64 - 1.) * 0.07;
+            let axis = V::dir(angle + PI / 2. + tilt);
+            for sign in [-1., 1.] {
+                let dir = axis * sign;
+                let mut q = Body::new(
+                    5,
+                    color,
+                    origin + dir * base,
+                    velocity + dir * (speed * (1.25 + 0.13 * k as f64)),
+                    mass,
+                    radius,
+                );
+                q.chunk = true;
+                self.push(q);
+            }
+        }
+    }
+
+    // An incoming third body rebounds while the original pair keeps compressing.
+    fn rebound(&mut self, i: usize, j: usize) {
+        let (left, right) = self.bodies.split_at_mut(j);
+        let (a, b) = (&mut left[i], &mut right[0]);
+        let d = b.p - a.p;
+        let gap = a.contact(b, d) - d.length();
+        if gap < 0. {
+            return;
+        }
+        let dir = V::dir(d.angle());
+        let speed = (a.v - b.v).dot(dir);
+        let f = b.m / (a.m + b.m);
+        let shift = dir * (gap + 0.002 * (a.r + b.r));
+        a.p = a.p - shift * f;
+        b.p = b.p + shift * (1. - f);
+        if speed <= 0. {
+            return;
+        }
+        let impulse = dir * (1.45 * speed);
+        a.v = a.v - impulse * f;
+        b.v = b.v + impulse * (1. - f);
+        let energy = 0.5 * M * a.m * f * (speed * km_s() * 1000.).powi(2);
+        if !a.chunk && !b.chunk {
+            a.dent(b, a.ray(d.angle()).angle(), energy);
+            b.dent(a, b.ray(d.angle() + PI).angle(), energy);
+        }
+        self.events.push([
+            6.,
+            a.id as f64,
+            b.id as f64,
+            d.angle(),
+            energy,
             speed * km_s(),
             0.,
             self.elapsed,
@@ -83,6 +203,8 @@ impl World {
                 continue;
             };
             let sa = a.contact_state.as_mut().unwrap();
+            let previous = sa.progress;
+            let id = a.id;
             let t = (sa.progress + dt / self.phase_seconds.max(2.4)).min(1.);
             sa.progress = t;
             sb.progress = t;
@@ -94,6 +216,12 @@ impl World {
             b.p = center + delta * (a.m * inv);
             a.v = v;
             b.v = v;
+            for (wave, at) in [0.21, 0.42, 0.63].into_iter().enumerate() {
+                if previous < at && t >= at {
+                    let i = self.bodies.iter().position(|q| q.id == id).unwrap();
+                    self.eject(i, j, wave);
+                }
+            }
         }
     }
     // Stop after a bounded amount of pair work so large debris fields do not stall the UI.
@@ -112,6 +240,7 @@ impl World {
                 a.gradient = V::default()
             }
             let mut hit = None;
+            let mut rebounds = Vec::new();
             'pairs: for j in 1..self.bodies.len() {
                 let (left, right) = self.bodies.split_at_mut(j);
                 let b = &mut right[0];
@@ -129,7 +258,9 @@ impl World {
                         hit = Some((i, j));
                         break 'pairs;
                     }
-                    // Defer third-body contacts and soften gravity during overlap.
+                    if busy && gap <= 0. {
+                        rebounds.push((i, j));
+                    }
                     let r = if busy { r.max(contact) } else { r };
                     let f = self.g * a.interaction(b, self.elapsed, self.boost) / r.powi(3);
                     a.acc = a.acc + d * (b.m * f);
@@ -154,6 +285,9 @@ impl World {
                     self.collide(i, j);
                 }
                 continue;
+            }
+            for (i, j) in rebounds {
+                self.rebound(i, j);
             }
             for a in &self.bodies {
                 if let Some(s) = &a.contact_state {

@@ -155,6 +155,22 @@ function tick(dt: number) {
       logs.subarray(j, j + 12);
     const old = history.get(id),
       a = current.get(id);
+    if (type === 5 || type === 6) {
+      const first = a ?? old, second = current.get(other) ?? history.get(other);
+      if (!first || !second) continue;
+      const small = first.chunk || second.chunk;
+      burst(first, second, Math.min(1, Math.log10(1+energy/1e7)/27), true);
+      if (type === 6 || ia === 0) {
+        if (!small) {
+          markImpact(first, second, angle, energy);
+          markImpact(second, first, angle+pi, energy);
+        }
+        impactSound(first, second, speed);
+      }
+      if (type === 5 && n > 0) say("挤压喷射 · 第 " + (ia+1) + " 波 · " + n + " 颗碎星");
+      if (type === 6 && !small) say("挤压中再次碰撞 · 反弹");
+      continue;
+    }
     if (type === 4) {
       const first = old ?? a, second = history.get(other) ?? current.get(other);
       if (first && second) {
@@ -215,7 +231,7 @@ function tick(dt: number) {
       }
       const level = Math.min(1, Math.log10(1 + energy / 1e7) / 27);
       burst(source, b, level, secondary);
-      if (a) markImpact(a, b, angle, energy);
+      if (a && !(source.phase >= 0)) markImpact(a, b, angle, energy);
       if (!secondary)
         say(
           bodyName(source) +

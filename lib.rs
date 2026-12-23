@@ -61,6 +61,7 @@ struct Wave {
 }
 #[derive(Default)]
 struct Contact {
+    ejected: usize,
     partner: u32,
     progress: f64,
     initial: V,

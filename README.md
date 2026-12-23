@@ -98,7 +98,7 @@ cargo check --locked --target wasm32-unknown-unknown
 
 空场景下，在「模拟设置与操作说明」选「穿过气层」或「撞击核心」。两个演示都用 1 倍引力、300 倍时间。金色虚线标出固态核。木星、土星、天王星、海王星和 GJ 1214 b 的气层只保留引力，没有阻力。核心半径统一设为外半径的 25%，这是游戏设定。
 
-普通天体先接触、挤压、聚合，约 2.4 秒后才结算合并或断裂。暂停会冻结进度。一颗天体一次只和一颗伙伴聚合，在这段时间其他天体仍施加引力，但可能直接穿过。碎星、飞行器、弹体和黑洞等仍按原有规则立即结算。
+普通天体先接触、挤压、聚合，约 2.4 秒后才结算合并或断裂。暂停会冻结进度。挤压时双方沿撞击方向变扁，岩石表面出现凹痕。普通天体在进度达到 21%、42%、63% 时向两侧喷射碎星，数量随动能变化。三波喷射与最终撞击共用每次 32 颗、全场 64 颗的上限。断裂残体不会继续喷出新碎星。第三颗天体撞上挤压中的天体时会反弹并传递动量。碎星、飞行器、弹体和黑洞等仍按原有规则立即结算。
 
 ## 模型与限制
 
@@ -173,7 +173,7 @@ To report a bug, include the browser, objects, speeds, time scale, steps and exp
 
 From an empty scene, choose **穿过气层** (flyby) or **撞击核心** (core impact) under **模拟设置与操作说明**. Both demos set gravity to 1× and time to 300×. Jupiter, Saturn, Uranus, Neptune and GJ 1214 b have a permeable envelope with gravity and no drag. The gold dashed circle marks a fictional solid core at 25% of the outer radius.
 
-Ordinary bodies make contact, compress and converge over about 2.4 seconds of play before merging or splitting. During that interval third bodies exert gravity but may pass through. Debris, spacecraft, projectiles and black holes still resolve immediately on impact.
+Ordinary bodies make contact, compress and converge over about 2.4 seconds of play before merging or splitting. Both bodies flatten along the impact axis. Rocky surfaces dent. At 21%, 42% and 63% of the sequence, ordinary bodies eject fragments in opposite directions. These waves and the final impact share a limit of 32 fragments per collision and 64 live fragments. Split remnants do not trigger new waves. Incoming bodies rebound and transfer momentum during compression. Debris, spacecraft, projectiles and black holes still resolve immediately on impact.
 
 This is a two-dimensional Newtonian sandbox. The dotted preview freezes the other bodies. Tides use a gravity-gradient approximation. Fracture uses 256 radial samples and area-weighted mass shares. A minimum separation speed helps make splits visible, so mechanical energy is not guaranteed to be conserved. The simulation limits ejecta to 32 per impact, 64 live debris bodies and 24 split remnants and projectiles to 48. Crowded scenes can run below the requested time scale. Rings and accretion disks are visual effects. Black holes absorb on contact. Some objects follow fictional rules. Do not use the results for real-world orbit or impact predictions.
 

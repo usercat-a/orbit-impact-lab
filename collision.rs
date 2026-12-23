@@ -12,7 +12,11 @@ impl World {
         // Keep the original impact energy even after the pair moves together.
         let state = a.contact_state.take();
         b.contact_state = None;
-        let speed = state.as_ref().map_or_else(|| (a.v - b.v).length(), |s| s.speed);
+        let staged = state.is_some();
+        let emitted = state.as_ref().map_or(0, |s| s.ejected);
+        let speed = state
+            .as_ref()
+            .map_or_else(|| (a.v - b.v).length(), |s| s.speed);
         let angle = state.map_or_else(|| (b.p - a.p).angle(), |s| s.initial.angle());
         let total = a.m + b.m;
         let energy = 0.5 * M * b.m * (a.m / total) * (speed * km_s() * 1000.).powi(2);
@@ -27,8 +31,10 @@ impl World {
             (4. + 92. * level * level).ceil() as usize
                 * if a.kind == 42 || b.kind == 42 { 2 } else { 1 }
         };
-        let n =
-            requested.min(32).min(MAX_CHUNKS.saturating_sub(self.bodies.iter().filter(|q| q.chunk).count()));
+        let n = requested
+            .min(32)
+            .saturating_sub(emitted)
+            .min(MAX_CHUNKS.saturating_sub(self.bodies.iter().filter(|q| q.chunk).count()));
         self.events.push([
             1.,
             a.id as f64,
@@ -36,7 +42,7 @@ impl World {
             local,
             energy,
             speed * km_s(),
-            n as f64,
+            (n + emitted) as f64,
             self.elapsed,
             a.kind as f64,
             b.kind as f64,
@@ -65,7 +71,9 @@ impl World {
                 })
             }
         }
-        a.dent(&b, local, energy);
+        if !staged {
+            a.dent(&b, local, energy);
+        }
         if a.projectile && self.bodies.iter().filter(|q| q.chunk).count() < MAX_CHUNKS {
             a.projectile = false;
             a.chunk = true

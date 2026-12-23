@@ -190,7 +190,7 @@ test("Grazing Jupiter demo bends the path but releases Earth intact",()=>{
   assert.ok(min<10 && min>4);
   assert.ok(rows()[1][3]>11 && rows()[1][6]>0);
 });
-test("Core demo contacts only at depth and keeps both masses through compression",()=>{
+test("Core demo contacts only at depth and keeps both planets during ejection",()=>{
   init();
   e.set_phase_seconds(720);
   e.spawn(3,0,0,0,0,0,317.8,69911/6371);
@@ -202,7 +202,8 @@ test("Core demo contacts only at depth and keeps both masses through compression
   const separation=Math.abs(a[3]-b[3]);
   assert.ok(separation>3 && separation<4.1);
   e.advance(360,0);
-  assert.equal(rows().length,2);
+  assert.equal(rows().filter(q=>!q[9]).length,2);
+  assert.ok(rows().filter(q=>q[9]).length>=8);
   assert.ok(Math.abs(e.progress(0)-.5)<.02);
   assert.ok(Math.abs(rows()[0][3]-rows()[1][3])<.55*separation);
   conserved(before);
@@ -233,4 +234,41 @@ test("Two simultaneous collisions resolve independently",()=>{
   e.advance(1.5,0);
   assert.equal(rows().length,2);
   conserved(before);
+});
+test("Compression deforms both bodies and emits three waves before merger",()=>{
+  init(0);
+  e.set_phase_seconds(100);
+  e.spawn(0,0,0,0,0,0,1,1);
+  e.spawn(1,0,1.25,0,-2,0,.02,.3);
+  const before=total();
+  let count=0;
+  for(const dt of [25,21,21]){
+    e.advance(dt,0);
+    conserved(before);
+    const main=rows().filter(q=>!q[9]);
+    assert.equal(main.length,2);
+    for(const q of main) {
+      assert.ok(q[16]>1.05);
+      assert.ok(q[12]>0);
+    }
+    const chunks=rows().filter(q=>q[9]);
+    assert.ok(chunks.length>count);
+    assert.ok(chunks.some(q=>q[6]>0)&&chunks.some(q=>q[6]<0));
+    count=chunks.length;
+  }
+  assert.ok(count>=18 && count<=24);
+});
+test("A third body rebounds and dents a compressing planet",()=>{
+  init(0);
+  e.set_phase_seconds(100);
+  e.spawn(0,0,0,0,0,0,1,1);
+  e.spawn(1,0,1.25,0,-1,0,.02,.3);
+  e.advance(10,0);
+  const id=e.spawn(2,0,-1,0,2,0,.01,.15);
+  const before=total();
+  e.advance(1,0);
+  conserved(before);
+  assert.ok(rows().find(q=>q[0]===id)[5]<0);
+  assert.ok(rows()[0][12]>0);
+  assert.ok(e.progress(0)>0 && e.progress(0)<.2);
 });
